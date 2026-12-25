@@ -6,6 +6,7 @@ import {
   isKeyHash, keyHash, randomToken, toBase64Url, x25519SharedSecret,
 } from './crypto.js';
 import { buildIceServers, clampTurnTtlSec, parseStunUrls, parseTurnUrls } from './ice.js';
+import { parsePairLink } from './join.js';
 
 export const DEFAULT_HEARTBEAT_MS = 25_000;
 export const DEFAULT_TICKET_TTL_MS = 20_000;
@@ -14,6 +15,7 @@ export const DEFAULT_MAX_STREAMS_PER_HOST = 64;
 export const DEFAULT_MAX_TOTAL_STREAMS = 1024;
 export const DEFAULT_MAX_FRAME_BYTES = 131_072; // 128 KiB
 export const DEFAULT_MAX_BACKPRESSURE_BYTES = 2 * 1024 * 1024; // 2 MiB
+export const MAX_PAIRING_OFFER_MS = 10 * 60_000;
 
 function parseJsonObject(data, isBinary) {
   if (isBinary || typeof data !== 'string') return null;
@@ -46,7 +48,7 @@ export class RelayHub {
   #turnTtlSec;
   #now;
 
-  #hosts = new Map(); // keyHash -> { keyHash, ws, heartbeatTimer, missedPongs }
+  #hosts = new Map(); // keyHash -> { keyHash, ws, heartbeatTimer, missedPongs, pairingOffer }
   #pending = new Map(); // streamId -> { streamId, keyHash, ticket, dialerWs, expiresAt, timer, onAttached }
   #activePairs = new Set(); // { keyHash, dialerWs, hostWs, closed }
   #hostStreamCounts = new Map(); // keyHash -> pending + active count
@@ -81,6 +83,51 @@ export class RelayHub {
       active: this.#activePairs.size,
       totalStreams: this.#totalStreams,
     };
+  }
+
+  isHostOnline(id) {
+    const host = this.#hosts.get(id);
+    return Boolean(host && !host.ws.closed);
+  }
+
+  onlineHostIds() {
+    return [...this.#hosts.values()]
+      .filter(host => !host.ws.closed)
+      .map(host => host.keyHash);
+  }
+
+  /**
+   * Stores the host's short lived dshgo://pair invitation on the authenticated
+   * relay. The relay is intentionally only a bootstrap service. The invitation
+   * still expires and the host consumes its secret during the Noise pairing.
+   */
+  setPairingOffer(id, link, expiresAt) {
+    const host = this.#hosts.get(id);
+    if (!host || host.ws.closed) return false;
+    const parsed = parsePairLink(link);
+    const now = this.#now();
+    if (!parsed || parsed.keyHash !== id || !Number.isFinite(expiresAt)
+      || expiresAt <= now || expiresAt > now + MAX_PAIRING_OFFER_MS) {
+      host.pairingOffer = null;
+      return false;
+    }
+    host.pairingOffer = { link, expiresAt };
+    return true;
+  }
+
+  clearPairingOffer(id) {
+    const host = this.#hosts.get(id);
+    if (host) host.pairingOffer = null;
+  }
+
+  pairingOffer(id) {
+    const host = this.#hosts.get(id);
+    if (!host || host.ws.closed || !host.pairingOffer) return null;
+    if (this.#now() >= host.pairingOffer.expiresAt) {
+      host.pairingOffer = null;
+      return null;
+    }
+    return { ...host.pairingOffer, keyHash: id };
   }
 
   handleHost(ws, queryId) {
@@ -133,7 +180,7 @@ export class RelayHub {
         pendingChallenge = null;
 
         const existing = this.#hosts.get(id);
-        hostEntry = { keyHash: id, ws, heartbeatTimer: null, missedPongs: 0 };
+        hostEntry = { keyHash: id, ws, heartbeatTimer: null, missedPongs: 0, pairingOffer: null };
         // Swap map entry before closing the old socket so its close handler does not remove us.
         this.#hosts.set(id, hostEntry);
         if (existing) {
@@ -169,6 +216,19 @@ export class RelayHub {
           ws.sendText(JSON.stringify({ type: 'pong', t: typeof msg.t === 'number' ? msg.t : Date.now() }));
           return;
         }
+        if (msg.type === 'pairing-offer' && msg.v === 1) {
+          if (typeof msg.link !== 'string' || !msg.link || !Number.isFinite(msg.expiresAt)) {
+            return fail(ws, 'bad-request', 'invalid pairing offer', 4000);
+          }
+          if (!this.setPairingOffer(hostEntry.keyHash, msg.link, msg.expiresAt)) {
+            return fail(ws, 'bad-request', 'pairing offer is invalid, expired, or not bound to this host', 4000);
+          }
+          return;
+        }
+        if (msg.type === 'pairing-clear' && msg.v === 1) {
+          this.clearPairingOffer(hostEntry.keyHash);
+          return;
+        }
         fail(ws, 'bad-request', 'unexpected control message', 4000);
       }
     });
@@ -179,6 +239,7 @@ export class RelayHub {
       clearInterval(hostEntry.heartbeatTimer);
       if (this.#hosts.get(hostEntry.keyHash) !== hostEntry) return;
       this.#hosts.delete(hostEntry.keyHash);
+      hostEntry.pairingOffer = null;
       for (const pending of [...this.#pending.values()]) {
         if (pending.keyHash === hostEntry.keyHash) {
           this.#cancelPending(pending.streamId, 'host did not answer');

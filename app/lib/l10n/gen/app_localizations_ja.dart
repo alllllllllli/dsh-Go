@@ -15831,6 +15831,135 @@ class L10nJa extends L10n {
   String get hostDetailsSshNetworkHint => 'SSHトンネル経由で接続しています。この接続ではLAN / P2Pの経路診断や遅延計測は利用できません。';
 
   @override
+  String get sakuraFrpOpenDocs => 'SakuraFrp API ドキュメント';
+
+  @override
+  String get sakuraFrpTitle => 'SakuraFrp トンネル管理';
+
+  @override
+  String get sakuraFrpSettingsSubtitle => 'SakuraFrp API に接続してアカウントとトンネルを管理します';
+
+  @override
+  String get sakuraFrpTokenLabel => 'API アクセストークン';
+
+  @override
+  String get sakuraFrpTokenHint => 'SakuraFrp API アクセストークンを貼り付け';
+
+  @override
+  String get sakuraFrpTokenHelp => 'API アクセストークンで接続します。トークンは端末の安全なストレージに保存し、アカウントのパスワードは保存しません。';
+
+  @override
+  String get sakuraFrpConnect => '確認して接続';
+
+  @override
+  String get sakuraFrpConnected => '接続済み';
+
+  @override
+  String get sakuraFrpSignOut => '切断';
+
+  @override
+  String get sakuraFrpAccountInfo => 'アカウント';
+
+  @override
+  String get sakuraFrpGroup => 'ユーザーグループ';
+
+  @override
+  String get sakuraFrpSpeed => '速度制限';
+
+  @override
+  String get sakuraFrpTunnelLimit => 'トンネル上限';
+
+  @override
+  String get sakuraFrpTunnelSection => 'トンネル';
+
+  @override
+  String get sakuraFrpCreateTunnel => 'トンネルを作成';
+
+  @override
+  String get sakuraFrpNoTunnels => 'トンネルはありません';
+
+  @override
+  String get sakuraFrpNoEligibleNodes => 'この種類のトンネルを作成できるノードはありません';
+
+  @override
+  String get sakuraFrpName => 'トンネル名';
+
+  @override
+  String get sakuraFrpType => '種類';
+
+  @override
+  String get sakuraFrpNode => 'ノード';
+
+  @override
+  String get sakuraFrpLocalIp => 'ローカル IP';
+
+  @override
+  String get sakuraFrpLocalPort => 'ローカルポート';
+
+  @override
+  String get sakuraFrpRemote => 'リモートポートまたはドメイン';
+
+  @override
+  String get sakuraFrpNote => 'メモ';
+
+  @override
+  String get sakuraFrpExtra => '追加パラメーター';
+
+  @override
+  String get sakuraFrpEdit => '編集';
+
+  @override
+  String get sakuraFrpMigrate => 'ノードを移行';
+
+  @override
+  String get sakuraFrpDelete => '削除';
+
+  @override
+  String get sakuraFrpDeleteConfirm => 'このトンネルを削除しますか？この操作は取り消せません。';
+
+  @override
+  String get sakuraFrpCancel => 'キャンセル';
+
+  @override
+  String get sakuraFrpSave => '保存';
+
+  @override
+  String get sakuraFrpCreate => '作成';
+
+  @override
+  String get sakuraFrpPublicGame => '公開ゲームサーバーに使用';
+
+  @override
+  String get sakuraFrpPublicGameHint => '公開ゲームサーバーは専用ノードのみ利用できます。SakuraFrp の専用フラグまたは「多線」の名称で候補を絞り込みます。';
+
+  @override
+  String get sakuraFrpOnline => 'オンライン';
+
+  @override
+  String get sakuraFrpOffline => 'オフライン';
+
+  @override
+  String get sakuraFrpBlocked => '停止中';
+
+  @override
+  String get sakuraFrpRetry => '再試行';
+
+  @override
+  String get sakuraFrpError => '操作に失敗しました';
+
+  @override
+  String get sakuraFrpCreated => 'トンネルを作成しました';
+
+  @override
+  String get sakuraFrpUpdated => 'トンネルを更新しました';
+
+  @override
+  String get sakuraFrpMigrated => 'トンネルを移行しました';
+
+  @override
+  String get sakuraFrpDeleted => 'トンネルを削除しました';
+
+  @override
   String get hubSessionDetails => 'チャット詳細';
 
   @override

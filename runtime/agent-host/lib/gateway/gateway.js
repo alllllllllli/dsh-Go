@@ -352,6 +352,7 @@ export class Gateway extends EventEmitter {
       return;
     }
     if (this.#relayClient && this.#relayClient.url === cfg.url && this.#relayClient.token === cfg.token) {
+      this.#publishRelayPairing();
       return;
     }
     this.#relayClient?.stop();
@@ -365,9 +366,21 @@ export class Gateway extends EventEmitter {
       onStream: (duplex, meta) => this.#accept(duplex, { path: 'relay', iceServers: meta?.iceServers ?? [] }),
     });
     client.on('status', () => {
+      this.#publishRelayPairing();
       if (this.#relayClient === client) this.#changedSoon();
     });
+    this.#publishRelayPairing();
     client.start();
+  }
+
+  #publishRelayPairing() {
+    const pairing = this.#pairing;
+    if (!this.#relayClient) return;
+    if (pairing?.link && pairing.expires > Date.now()) {
+      this.#relayClient.setPairingOffer(pairing.link, pairing.expires);
+    } else {
+      this.#relayClient.setPairingOffer(null, 0);
+    }
   }
 
   #listen() {
@@ -508,6 +521,7 @@ export class Gateway extends EventEmitter {
         const updated = this.#buildPairingLink(this.#pairing.secret);
         if (updated !== this.#pairing.link) {
           this.#pairing.link = updated;
+          this.#publishRelayPairing();
           this.#changedSoon();
         }
       }
@@ -526,6 +540,7 @@ export class Gateway extends EventEmitter {
     ]);
     if (this.#pairing?.secret !== secret) return this.state();
     this.#pairing.link = this.#buildPairingLink(secret);
+    this.#publishRelayPairing();
     this.#changedSoon();
     return this.state();
   }
@@ -539,6 +554,7 @@ export class Gateway extends EventEmitter {
   cancel() {
     clearTimeout(this.#pairTimer);
     this.#pairing = null;
+    this.#publishRelayPairing();
     this.#sync();
     this.#changedSoon();
     return this.state();
@@ -550,6 +566,7 @@ export class Gateway extends EventEmitter {
     if (!pairing || pairing.expires <= Date.now() || typeof given !== 'string' || !same(given, pairing.secret)) return false;
     clearTimeout(this.#pairTimer);
     this.#pairing = null;
+    this.#publishRelayPairing();
     this.#changedSoon();
     return true;
   }

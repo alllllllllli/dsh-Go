@@ -3,6 +3,7 @@
 
 import 'package:dsh_app/desktop/this_computer.dart';
 import 'package:dsh_app/desktop/ui/devices_page.dart';
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/common/status_dot.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -57,9 +58,9 @@ void main() {
     expect(relayCard, findsOneWidget);
     expect(tester.widget<GlassSurface>(relayCard).tier, GlassTier.card);
     expect(find.byType(BackdropFilter), findsNothing);
-    expect(find.text('自建中继'), findsOneWidget);
+    expect(find.text(appL10n.desktopRelayTitle), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-relay-nologin-badge')), findsOneWidget);
-    expect(find.text('已关闭'), findsOneWidget);
+    expect(find.text(appL10n.desktopRelayStatusOff), findsOneWidget);
     final offDot = tester.widget<StatusDot>(find.descendant(of: relayCard, matching: find.byType(StatusDot)));
     expect(offDot.tone, StatusTone.idle);
     expect(find.byKey(const ValueKey('devices-relay-url-input')), findsNothing);
@@ -82,17 +83,17 @@ void main() {
     await tester.pumpWidget(KeyedSubtree(key: const ValueKey('connected'), child: _harness(connectedFake)));
     await _settle(tester);
 
-    expect(find.text('已连接'), findsOneWidget);
+    expect(find.text(appL10n.desktopRelayStatusConnected), findsOneWidget);
     expect(find.text('https://relay.example.com/gw'), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-relay-token-badge')), findsOneWidget);
-    expect(find.text('已配置令牌'), findsOneWidget);
+    expect(find.text(appL10n.desktopRelayTokenConfigured), findsOneWidget);
     final okDot = tester.widget<StatusDot>(
       find.descendant(of: find.byKey(const ValueKey('devices-relay-card')), matching: find.byType(StatusDot)),
     );
     expect(okDot.tone, StatusTone.ok);
     // Paired device badges: LAN and Relay both visible.
-    expect(find.text('局域网'), findsOneWidget);
-    expect(find.text('中转'), findsOneWidget);
+    expect(find.text(appL10n.desktopPathLan), findsOneWidget);
+    expect(find.text(appL10n.desktopPathRelay), findsOneWidget);
 
     // Error state shows error detail clearly
     final errorFake = FakeComputer(
@@ -113,7 +114,7 @@ void main() {
     await tester.pumpWidget(KeyedSubtree(key: const ValueKey('error'), child: _harness(errorFake)));
     await _settle(tester);
 
-    expect(find.text('连接出错'), findsOneWidget);
+    expect(find.text(appL10n.desktopRelayStatusError), findsOneWidget);
     expect(find.byKey(const ValueKey('devices-relay-error')), findsOneWidget);
     expect(find.text('unauthorized: invalid relay token'), findsOneWidget);
     final errDot = tester.widget<StatusDot>(
@@ -316,27 +317,70 @@ void main() {
       relay: 'https://relay.example.com/gw',
     ).toUri().toString();
 
-    await tester.tap(find.text('加入另一台电脑'));
+    await tester.tap(find.text(appL10n.desktopJoin));
     await _settle(tester);
     await tester.enterText(find.byType(TextField), peerLink);
-    await tester.tap(find.widgetWithText(FilledButton, '加入'));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.desktopJoinAction));
     await _settle(tester);
 
     // First call failed with 502 unauthorized -> prompted cleanly for obscured relay token.
     expect(seenJoins, hasLength(1));
     expect(seenJoins.single.token, isNull);
-    expect(find.text('需要中继访问令牌'), findsOneWidget);
+    expect(find.text(appL10n.computerPairRelayTokenTitle), findsOneWidget);
     final tokenField = tester.widget<TextField>(find.byType(TextField));
     expect(tokenField.obscureText, isTrue);
 
     await tester.enterText(find.byType(TextField), 'join-secret');
-    await tester.tap(find.widgetWithText(FilledButton, '加入'));
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.desktopJoinAction));
     await _settle(tester);
 
     expect(seenJoins, hasLength(2));
     expect(seenJoins.last.link, peerLink);
     expect(seenJoins.last.token, 'join-secret');
-    expect(find.text('需要中继访问令牌'), findsNothing);
+    expect(find.text(appL10n.computerPairRelayTokenTitle), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('joining can add a Sakura relay route without changing the pair identity', (tester) async {
+    useDesktop(tester, const Size(1100, 760));
+    mockClipboard(tester);
+
+    final seenJoins = <String>[];
+    final fake = FakeComputer(
+      ThisComputer(
+        phase: ThisComputerPhase.ready,
+        gateway: sampleGateway(pairing: samplePairing()),
+      ),
+      onJoin: (link, {relayToken}) async => seenJoins.add(link),
+    );
+    await tester.pumpWidget(_harness(fake));
+    await _settle(tester);
+
+    final key = X25519KeyPair.generate().publicKeyBase64Url;
+    const secret = 'c2VjcmV0';
+    final pairLink = GatewayPairLink(
+      key: key,
+      secret: secret,
+      name: 'WorkPC',
+      addresses: const ['192.168.1.50:47120'],
+    ).toUri().toString();
+
+    await tester.tap(find.text(appL10n.desktopJoin));
+    await _settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('devices-join-link-input')), pairLink);
+    await tester.enterText(
+      find.byKey(const ValueKey('devices-join-relay-input')),
+      'wss://sakura.example.com/dsh-relay/',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, appL10n.desktopJoinAction));
+    await _settle(tester);
+
+    expect(seenJoins, hasLength(1));
+    final routed = GatewayPairLink.tryParse(seenJoins.single)!;
+    expect(routed.key, key);
+    expect(routed.secret, secret);
+    expect(routed.addresses, ['192.168.1.50:47120']);
+    expect(routed.relay, 'https://sakura.example.com/dsh-relay');
     expect(tester.takeException(), isNull);
   });
 }

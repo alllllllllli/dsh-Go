@@ -116,9 +116,40 @@ RELAY_TOKEN=<随机密钥> BASE_PATH=/relay PORT=8787 node bin/dsh-go-relay.js
 RELAY_TOKEN=<随机密钥> docker compose up -d
 ```
 
-环境变量：`HOST`（默认 `0.0.0.0`）、`PORT`（默认 `8787`）、`BASE_PATH`（默认 `/`）、`RELAY_TOKEN`（可选）、`HEARTBEAT_MS`（默认 `25000`）、`MAX_STREAMS_PER_HOST`（默认 `64`）、`MAX_TOTAL_STREAMS`（默认 `1024`）、`STUN_URLS`（可选）、`TURN_URLS`（可选）、`TURN_SECRET`（可选）、`TURN_TTL_SEC`（默认 `3600`，钳制 `60..86400`）。
+环境变量：`HOST`（默认 `0.0.0.0`）、`PORT`（默认 `8787`）、`BASE_PATH`（默认 `/`）、`RELAY_TOKEN`（SakuraFrp/公网 Relay 必须配置）、`PUBLIC_URL`（反代后的公网 HTTPS 基础地址，可选但建议配置）、`HEARTBEAT_MS`（默认 `25000`）、`MAX_STREAMS_PER_HOST`（默认 `64`）、`MAX_TOTAL_STREAMS`（默认 `1024`）、`STUN_URLS`（可选）、`TURN_URLS`（可选）、`TURN_SECRET`（可选）、`TURN_TTL_SEC`（默认 `3600`，钳制 `60..86400`）。
 
 公网部署务必置于反代（Nginx / Caddy / Cloudflare Tunnel）之后终止 TLS，对外仅暴露 `wss://`：开启 WebSocket `Upgrade` 透传、关闭 `proxy_buffering`，并调大读写空闲超时（大于 `heartbeatMs` 的数倍）。
+
+### SakuraFrp/Relay 加入流程
+
+SakuraFrp 只提供公网传输入口，不替代 Relay 的身份校验和 DSH GO 的 Noise
+配对协议。通过 SakuraFrp 发布 Relay 时，启动参数必须包含 `RELAY_TOKEN`，
+并将 SakuraFrp 隧道目标限制为 Relay 本机监听地址。推荐使用：
+
+```bash
+RELAY_TOKEN='<本机生成的随机令牌>' \
+BASE_PATH=/relay \
+PUBLIC_URL=https://relay.example.com/relay \
+node bin/dsh-go-relay.js --sakura-frp
+```
+
+客户端在 **设备 → 加入另一台电脑** 中填写 SakuraFrp 暴露的基础地址和同一份
+`RELAY_TOKEN`。客户端先通过认证的 `POST /v1/join` 获取当前在线主机的配对邀请，
+再用已有的 Noise 配对流程建立连接。`GET /v1/join` 只用于能力探测，不返回配对密钥。
+
+配对邀请遵循以下生命周期：
+
+- 邀请绑定一个在线主机的 `keyHash`，不会从其他主机随机选择或跨主机复用。
+- 主机当前只发布一份短期邀请，最长有效期为 10 分钟。
+- 主机离线、取消配对或邀请过期后，Relay 立即清除该邀请。
+- 只有携带正确 Bearer 令牌的 `POST /v1/join` 才能领取邀请。匿名请求返回
+  `403 join-auth-not-configured`，配置了令牌但未提供正确令牌时返回 `401`。
+- Relay 只保存在线主机当前发布的邀请，不把它变成长期账号凭证。配对密钥由网关
+  的 Noise 流程消费，Relay 不参与握手内容，也看不到端到端密文。
+
+反向代理或 SakuraFrp 域名与本机 `Host` 不一致时必须设置 `PUBLIC_URL`，且值要包含
+`BASE_PATH`。Relay 默认不信任客户端提交的 `X-Forwarded-*` 头，避免配对链接中的
+公网地址被伪造。反代必须透传 WebSocket Upgrade，生产环境必须使用 HTTPS/WSS。
 
 ### Cloudflare Workers + Durable Objects（免费套餐部署）
 
@@ -147,5 +178,7 @@ npx wrangler secret put TURN_SECRET   # 可选：搭配 wrangler.toml 中 TURN_U
 ## 安全边界
 
 - **零知识**：中继不参与 Noise IK 握手，无法读取或篡改端到端密文，也不知晓设备配对口令或主机 HTTP 令牌。
+- **访问门禁**：公网或 SakuraFrp 模式必须配置 `RELAY_TOKEN`。它保护主机注册、拨号和配对邀请领取。SakuraFrp 自身的访问密钥只属于 SakuraFrp 配置，不作为 DSH GO 的 Relay 令牌使用。
+- **邀请边界**：`GET /v1/join` 永远不返回配对密钥。配对邀请只绑定当前在线主机，最长 10 分钟，主机离线或取消后失效。`POST /v1/join` 需要 Bearer 令牌，并校验主机公钥、`keyHash` 和 Relay 地址。
 - **最小暴露**：`/healthz` 不返回在线主机数或 `keyHash`；`RELAY_TOKEN` 与 `TURN_SECRET` 均不写入日志、`TURN_SECRET` 永不下发给客户端，仅按需签发短效 HMAC-SHA1 TURN 凭据。
 - **传输加密**：生产环境必须使用 `wss://`；客户端仅对回环与私网地址放行明文 `ws://`。

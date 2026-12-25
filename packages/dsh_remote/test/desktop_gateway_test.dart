@@ -73,6 +73,40 @@ void main() {
       expect(link.addresses, ['1.2.3.4:5']);
     });
 
+    test('changes only the relay route when a Sakura endpoint is supplied', () {
+      final original = GatewayPairLink(
+        key: key,
+        secret: toBase64Url(randomBytes(16)),
+        name: 'WorkPC',
+        addresses: const ['192.168.1.5:47116'],
+      );
+
+      final routed = original.withRelay('wss://sakura.example.com/relay/');
+
+      expect(routed.key, original.key);
+      expect(routed.secret, original.secret);
+      expect(routed.name, original.name);
+      expect(routed.addresses, original.addresses);
+      expect(routed.relay, 'https://sakura.example.com/relay');
+      expect(Uri.parse(routed.toUri().toString()).queryParameters['r'], routed.relay);
+    });
+
+    test('clears a route without changing the host identity', () {
+      final original = GatewayPairLink(
+        key: key,
+        secret: toBase64Url(randomBytes(16)),
+        addresses: const ['192.168.1.5:47116'],
+        relay: 'https://sakura.example.com/relay',
+      );
+
+      final cleared = original.withRelay('');
+
+      expect(cleared.key, original.key);
+      expect(cleared.secret, original.secret);
+      expect(cleared.addresses, original.addresses);
+      expect(cleared.relay, isNull);
+    });
+
     test('the key hash is sixteen hex digits of the key', () {
       final hash = gatewayKeyHash(key);
       expect(hash, matches(RegExp(r'^[0-9a-f]{16}$')));

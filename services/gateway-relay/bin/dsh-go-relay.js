@@ -36,8 +36,9 @@ function parseArgs(argv) {
     if (arg === '-h' || arg === '--help') {
       console.log(
         'Usage: dsh-go-relay [--host 0.0.0.0] [--port 8787] [--base-path /] [--heartbeat-ms 25000]\n'
+        + '       dsh-go-relay --sakura-frp [--port 8787] [--base-path /relay] (requires RELAY_TOKEN)\n'
         + 'Env: HOST, PORT, BASE_PATH, RELAY_TOKEN, HEARTBEAT_MS, MAX_STREAMS_PER_HOST, MAX_TOTAL_STREAMS,\n'
-        + '     STUN_URLS, TURN_URLS, TURN_SECRET, TURN_TTL_SEC',
+        + '     PUBLIC_URL, STUN_URLS, TURN_URLS, TURN_SECRET, TURN_TTL_SEC',
       );
       process.exit(0);
     }
@@ -52,6 +53,7 @@ function parseArgs(argv) {
     else if (arg === '--port') opts.port = next();
     else if (arg === '--base-path') opts.basePath = next();
     else if (arg === '--heartbeat-ms') opts.heartbeatMs = next();
+    else if (arg === '--sakura-frp') opts.sakuraFrp = true;
     else {
       console.error(`Unknown argument: ${arg}`);
       process.exit(2);
@@ -62,6 +64,10 @@ function parseArgs(argv) {
 
 const cli = parseArgs(process.argv.slice(2));
 const relayToken = process.env.RELAY_TOKEN || null;
+if (cli.sakuraFrp && (!relayToken?.trim() || (cli.host !== undefined && cli.host !== '127.0.0.1'))) {
+  console.error('--sakura-frp requires RELAY_TOKEN and listens only on 127.0.0.1');
+  process.exit(2);
+}
 
 let ice;
 try {
@@ -72,9 +78,10 @@ try {
 }
 
 const relay = createRelayServer({
-  host: cli.host ?? process.env.HOST ?? '0.0.0.0',
+  host: cli.sakuraFrp ? '127.0.0.1' : cli.host ?? process.env.HOST ?? '0.0.0.0',
   port: parsePort(cli.port ?? process.env.PORT, 8787),
-  basePath: cli.basePath ?? process.env.BASE_PATH ?? '/',
+  basePath: cli.basePath ?? (process.env.BASE_PATH || (cli.sakuraFrp ? '/relay' : '/')),
+  publicUrl: process.env.PUBLIC_URL || null,
   relayToken,
   heartbeatMs: parsePositiveInt(cli.heartbeatMs ?? process.env.HEARTBEAT_MS, DEFAULT_HEARTBEAT_MS, 'HEARTBEAT_MS'),
   maxStreamsPerHost: parsePositiveInt(process.env.MAX_STREAMS_PER_HOST, DEFAULT_MAX_STREAMS_PER_HOST, 'MAX_STREAMS_PER_HOST'),
@@ -95,6 +102,9 @@ console.log(
   `dsh-go-relay listening on ${info.httpUrl || '/'} `
   + `(protocol=${PROTOCOL}, auth=${relayToken ? 'token' : 'open'}, ice=${iceMode})`,
 );
+if (cli.sakuraFrp) {
+  console.log(`SakuraFrp target: ${info.host}:${info.port}. In dsh-Go, use wss://<tunnel-domain[:port]>${info.basePath}`);
+}
 
 let shuttingDown = false;
 async function shutdown(signal) {

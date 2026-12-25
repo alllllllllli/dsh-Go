@@ -31,6 +31,23 @@ class GatewayPairLink {
   /// Optional canonical `http(s)://...` relay URL (query parameter `r`).
   final String? relay;
 
+  /// Returns this link with a different transport route.
+  ///
+  /// The route is only a way to reach the same host. The host public key and
+  /// one-time pairing secret stay unchanged, so a relay address cannot become
+  /// the device identity.
+  GatewayPairLink withRelay(String? relay) {
+    final trimmed = relay?.trim();
+    final normalized = trimmed == null || trimmed.isEmpty ? null : normalizeGatewayRelayUrl(trimmed);
+    return GatewayPairLink(
+      key: key,
+      secret: secret,
+      name: name,
+      addresses: addresses,
+      relay: normalized,
+    );
+  }
+
   /// Null for anything that is not a version 1 pair link.
   static GatewayPairLink? tryParse(String text) {
     final uri = Uri.tryParse(text.trim());

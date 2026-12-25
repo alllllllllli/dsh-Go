@@ -15797,6 +15797,135 @@ class L10nZh extends L10n {
   String get hostDetailsSshNetworkHint => '通过 SSH 隧道连接。此连接不提供 LAN / P2P 路径检测或延迟测量。';
 
   @override
+  String get sakuraFrpOpenDocs => '查看 SakuraFrp API 文档';
+
+  @override
+  String get sakuraFrpTitle => 'SakuraFrp 隧道管理';
+
+  @override
+  String get sakuraFrpSettingsSubtitle => '连接 SakuraFrp API，查看并管理账户和隧道';
+
+  @override
+  String get sakuraFrpTokenLabel => 'API 访问密钥';
+
+  @override
+  String get sakuraFrpTokenHint => '粘贴 SakuraFrp API 访问密钥';
+
+  @override
+  String get sakuraFrpTokenHelp => '使用 API 访问密钥连接。DSH GO 会将密钥加密保存在本机，不会保存账号密码。';
+
+  @override
+  String get sakuraFrpConnect => '验证并连接';
+
+  @override
+  String get sakuraFrpConnected => '已连接';
+
+  @override
+  String get sakuraFrpSignOut => '断开连接';
+
+  @override
+  String get sakuraFrpAccountInfo => '账户';
+
+  @override
+  String get sakuraFrpGroup => '用户组';
+
+  @override
+  String get sakuraFrpSpeed => '限速';
+
+  @override
+  String get sakuraFrpTunnelLimit => '隧道上限';
+
+  @override
+  String get sakuraFrpTunnelSection => '隧道';
+
+  @override
+  String get sakuraFrpCreateTunnel => '新建隧道';
+
+  @override
+  String get sakuraFrpNoTunnels => '还没有隧道';
+
+  @override
+  String get sakuraFrpNoEligibleNodes => '当前没有可用于此类型的新建隧道的节点';
+
+  @override
+  String get sakuraFrpName => '隧道名称';
+
+  @override
+  String get sakuraFrpType => '类型';
+
+  @override
+  String get sakuraFrpNode => '节点';
+
+  @override
+  String get sakuraFrpLocalIp => '本地 IP';
+
+  @override
+  String get sakuraFrpLocalPort => '本地端口';
+
+  @override
+  String get sakuraFrpRemote => '远程端口或绑定域名';
+
+  @override
+  String get sakuraFrpNote => '备注';
+
+  @override
+  String get sakuraFrpExtra => '额外参数';
+
+  @override
+  String get sakuraFrpEdit => '编辑';
+
+  @override
+  String get sakuraFrpMigrate => '迁移节点';
+
+  @override
+  String get sakuraFrpDelete => '删除';
+
+  @override
+  String get sakuraFrpDeleteConfirm => '确定删除这个隧道吗？此操作无法撤销。';
+
+  @override
+  String get sakuraFrpCancel => '取消';
+
+  @override
+  String get sakuraFrpSave => '保存';
+
+  @override
+  String get sakuraFrpCreate => '创建';
+
+  @override
+  String get sakuraFrpPublicGame => '用于公开游戏服务器';
+
+  @override
+  String get sakuraFrpPublicGameHint => '公开游戏服务器只能使用专用节点。节点列表会按 SakuraFrp 的专用标记或“多线”名称筛选。';
+
+  @override
+  String get sakuraFrpOnline => '在线';
+
+  @override
+  String get sakuraFrpOffline => '离线';
+
+  @override
+  String get sakuraFrpBlocked => '已封禁';
+
+  @override
+  String get sakuraFrpRetry => '重试';
+
+  @override
+  String get sakuraFrpError => '操作失败';
+
+  @override
+  String get sakuraFrpCreated => '隧道已创建';
+
+  @override
+  String get sakuraFrpUpdated => '隧道已更新';
+
+  @override
+  String get sakuraFrpMigrated => '隧道已迁移';
+
+  @override
+  String get sakuraFrpDeleted => '隧道已删除';
+
+  @override
   String get hubSessionDetails => '对话详情';
 
   @override

@@ -15859,6 +15859,135 @@ class L10nKo extends L10n {
   String get hostDetailsSshNetworkHint => 'SSH 터널을 통해 연결해요. 이 연결에서는 LAN / P2P 경로 검사나 지연 시간 측정을 지원하지 않아요.';
 
   @override
+  String get sakuraFrpOpenDocs => 'SakuraFrp API 문서';
+
+  @override
+  String get sakuraFrpTitle => 'SakuraFrp 터널 관리';
+
+  @override
+  String get sakuraFrpSettingsSubtitle => 'SakuraFrp API에 연결해 계정과 터널을 관리합니다';
+
+  @override
+  String get sakuraFrpTokenLabel => 'API 액세스 토큰';
+
+  @override
+  String get sakuraFrpTokenHint => 'SakuraFrp API 액세스 토큰 붙여넣기';
+
+  @override
+  String get sakuraFrpTokenHelp => 'API 토큰으로 연결합니다. 토큰은 기기의 보안 저장소에 보관하며 계정 비밀번호는 저장하지 않습니다.';
+
+  @override
+  String get sakuraFrpConnect => '확인 후 연결';
+
+  @override
+  String get sakuraFrpConnected => '연결됨';
+
+  @override
+  String get sakuraFrpSignOut => '연결 해제';
+
+  @override
+  String get sakuraFrpAccountInfo => '계정';
+
+  @override
+  String get sakuraFrpGroup => '사용자 그룹';
+
+  @override
+  String get sakuraFrpSpeed => '속도 제한';
+
+  @override
+  String get sakuraFrpTunnelLimit => '터널 한도';
+
+  @override
+  String get sakuraFrpTunnelSection => '터널';
+
+  @override
+  String get sakuraFrpCreateTunnel => '터널 만들기';
+
+  @override
+  String get sakuraFrpNoTunnels => '터널이 없습니다';
+
+  @override
+  String get sakuraFrpNoEligibleNodes => '이 유형의 터널을 만들 수 있는 노드가 없습니다';
+
+  @override
+  String get sakuraFrpName => '터널 이름';
+
+  @override
+  String get sakuraFrpType => '유형';
+
+  @override
+  String get sakuraFrpNode => '노드';
+
+  @override
+  String get sakuraFrpLocalIp => '로컬 IP';
+
+  @override
+  String get sakuraFrpLocalPort => '로컬 포트';
+
+  @override
+  String get sakuraFrpRemote => '원격 포트 또는 연결 도메인';
+
+  @override
+  String get sakuraFrpNote => '메모';
+
+  @override
+  String get sakuraFrpExtra => '추가 매개변수';
+
+  @override
+  String get sakuraFrpEdit => '편집';
+
+  @override
+  String get sakuraFrpMigrate => '노드 이전';
+
+  @override
+  String get sakuraFrpDelete => '삭제';
+
+  @override
+  String get sakuraFrpDeleteConfirm => '이 터널을 삭제할까요? 이 작업은 되돌릴 수 없습니다.';
+
+  @override
+  String get sakuraFrpCancel => '취소';
+
+  @override
+  String get sakuraFrpSave => '저장';
+
+  @override
+  String get sakuraFrpCreate => '만들기';
+
+  @override
+  String get sakuraFrpPublicGame => '공개 게임 서버용';
+
+  @override
+  String get sakuraFrpPublicGameHint => '공개 게임 서버는 전용 노드만 사용할 수 있습니다. SakuraFrp 전용 플래그 또는 «多线» 노드 이름으로 목록을 필터링합니다.';
+
+  @override
+  String get sakuraFrpOnline => '온라인';
+
+  @override
+  String get sakuraFrpOffline => '오프라인';
+
+  @override
+  String get sakuraFrpBlocked => '차단됨';
+
+  @override
+  String get sakuraFrpRetry => '다시 시도';
+
+  @override
+  String get sakuraFrpError => '작업에 실패했습니다';
+
+  @override
+  String get sakuraFrpCreated => '터널을 만들었습니다';
+
+  @override
+  String get sakuraFrpUpdated => '터널을 업데이트했습니다';
+
+  @override
+  String get sakuraFrpMigrated => '터널을 이전했습니다';
+
+  @override
+  String get sakuraFrpDeleted => '터널을 삭제했습니다';
+
+  @override
   String get hubSessionDetails => '채팅 상세';
 
   @override

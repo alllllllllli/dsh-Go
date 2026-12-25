@@ -28955,6 +28955,264 @@ abstract class L10n {
   /// **'通过 SSH 隧道连接。此连接不提供 LAN / P2P 路径检测或延迟测量。'**
   String get hostDetailsSshNetworkHint;
 
+  /// No description provided for @sakuraFrpOpenDocs.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看 SakuraFrp API 文档'**
+  String get sakuraFrpOpenDocs;
+
+  /// No description provided for @sakuraFrpTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'SakuraFrp 隧道管理'**
+  String get sakuraFrpTitle;
+
+  /// No description provided for @sakuraFrpSettingsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接 SakuraFrp API，查看并管理账户和隧道'**
+  String get sakuraFrpSettingsSubtitle;
+
+  /// No description provided for @sakuraFrpTokenLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'API 访问密钥'**
+  String get sakuraFrpTokenLabel;
+
+  /// No description provided for @sakuraFrpTokenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴 SakuraFrp API 访问密钥'**
+  String get sakuraFrpTokenHint;
+
+  /// No description provided for @sakuraFrpTokenHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 API 访问密钥连接。DSH GO 会将密钥加密保存在本机，不会保存账号密码。'**
+  String get sakuraFrpTokenHelp;
+
+  /// No description provided for @sakuraFrpConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证并连接'**
+  String get sakuraFrpConnect;
+
+  /// No description provided for @sakuraFrpConnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已连接'**
+  String get sakuraFrpConnected;
+
+  /// No description provided for @sakuraFrpSignOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'断开连接'**
+  String get sakuraFrpSignOut;
+
+  /// No description provided for @sakuraFrpAccountInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'账户'**
+  String get sakuraFrpAccountInfo;
+
+  /// No description provided for @sakuraFrpGroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户组'**
+  String get sakuraFrpGroup;
+
+  /// No description provided for @sakuraFrpSpeed.
+  ///
+  /// In zh, this message translates to:
+  /// **'限速'**
+  String get sakuraFrpSpeed;
+
+  /// No description provided for @sakuraFrpTunnelLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道上限'**
+  String get sakuraFrpTunnelLimit;
+
+  /// No description provided for @sakuraFrpTunnelSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道'**
+  String get sakuraFrpTunnelSection;
+
+  /// No description provided for @sakuraFrpCreateTunnel.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建隧道'**
+  String get sakuraFrpCreateTunnel;
+
+  /// No description provided for @sakuraFrpNoTunnels.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有隧道'**
+  String get sakuraFrpNoTunnels;
+
+  /// No description provided for @sakuraFrpNoEligibleNodes.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有可用于此类型的新建隧道的节点'**
+  String get sakuraFrpNoEligibleNodes;
+
+  /// No description provided for @sakuraFrpName.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道名称'**
+  String get sakuraFrpName;
+
+  /// No description provided for @sakuraFrpType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get sakuraFrpType;
+
+  /// No description provided for @sakuraFrpNode.
+  ///
+  /// In zh, this message translates to:
+  /// **'节点'**
+  String get sakuraFrpNode;
+
+  /// No description provided for @sakuraFrpLocalIp.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地 IP'**
+  String get sakuraFrpLocalIp;
+
+  /// No description provided for @sakuraFrpLocalPort.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地端口'**
+  String get sakuraFrpLocalPort;
+
+  /// No description provided for @sakuraFrpRemote.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程端口或绑定域名'**
+  String get sakuraFrpRemote;
+
+  /// No description provided for @sakuraFrpNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'备注'**
+  String get sakuraFrpNote;
+
+  /// No description provided for @sakuraFrpExtra.
+  ///
+  /// In zh, this message translates to:
+  /// **'额外参数'**
+  String get sakuraFrpExtra;
+
+  /// No description provided for @sakuraFrpEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get sakuraFrpEdit;
+
+  /// No description provided for @sakuraFrpMigrate.
+  ///
+  /// In zh, this message translates to:
+  /// **'迁移节点'**
+  String get sakuraFrpMigrate;
+
+  /// No description provided for @sakuraFrpDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get sakuraFrpDelete;
+
+  /// No description provided for @sakuraFrpDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除这个隧道吗？此操作无法撤销。'**
+  String get sakuraFrpDeleteConfirm;
+
+  /// No description provided for @sakuraFrpCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get sakuraFrpCancel;
+
+  /// No description provided for @sakuraFrpSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get sakuraFrpSave;
+
+  /// No description provided for @sakuraFrpCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建'**
+  String get sakuraFrpCreate;
+
+  /// No description provided for @sakuraFrpPublicGame.
+  ///
+  /// In zh, this message translates to:
+  /// **'用于公开游戏服务器'**
+  String get sakuraFrpPublicGame;
+
+  /// No description provided for @sakuraFrpPublicGameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'公开游戏服务器只能使用专用节点。节点列表会按 SakuraFrp 的专用标记或“多线”名称筛选。'**
+  String get sakuraFrpPublicGameHint;
+
+  /// No description provided for @sakuraFrpOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线'**
+  String get sakuraFrpOnline;
+
+  /// No description provided for @sakuraFrpOffline.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线'**
+  String get sakuraFrpOffline;
+
+  /// No description provided for @sakuraFrpBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已封禁'**
+  String get sakuraFrpBlocked;
+
+  /// No description provided for @sakuraFrpRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get sakuraFrpRetry;
+
+  /// No description provided for @sakuraFrpError.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败'**
+  String get sakuraFrpError;
+
+  /// No description provided for @sakuraFrpCreated.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道已创建'**
+  String get sakuraFrpCreated;
+
+  /// No description provided for @sakuraFrpUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道已更新'**
+  String get sakuraFrpUpdated;
+
+  /// No description provided for @sakuraFrpMigrated.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道已迁移'**
+  String get sakuraFrpMigrated;
+
+  /// No description provided for @sakuraFrpDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'隧道已删除'**
+  String get sakuraFrpDeleted;
+
   /// No description provided for @hubSessionDetails.
   ///
   /// In zh, this message translates to:

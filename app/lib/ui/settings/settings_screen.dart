@@ -56,6 +56,7 @@ import '../providers/providers_page.dart';
 import '../remote/agents_page.dart';
 import '../remote/host_status.dart';
 import '../remote/remote_screen.dart';
+import '../sakura_frp/sakura_frp_page.dart';
 import '../shell/brand_mark.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -390,6 +391,13 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.remote),
               value: ssh == 0 ? null : Text(l10n.hubValueHosts(ssh)),
               onTap: () => _push(context, const RemoteScreen()),
+            ),
+            SettingsTile(
+              icon: AppIcons.pathRelay,
+              tint: SettingsHues.hosts,
+              title: l10n.sakuraFrpTitle,
+              subtitle: l10n.sakuraFrpSettingsSubtitle,
+              onTap: () => _push(context, const SakuraFrpPage()),
             ),
             SettingsTile(
               icon: AppIcons.configure,

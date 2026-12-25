@@ -291,6 +291,7 @@ export class RelayClient extends EventEmitter {
   #connectTimer;
   #heartbeatTimer;
   #attaching = new Set();
+  #pairingOffer = null;
   #stopped = true;
   #wait;
   status = 'off';
@@ -342,6 +343,18 @@ export class RelayClient extends EventEmitter {
     this.#reconnectTimer = undefined;
     this.#wait = this.#backoff.min;
     this.#connect();
+  }
+
+  /** Publishes the current short lived pairing link after authenticated host registration. */
+  setPairingOffer(link, expiresAt) {
+    this.#pairingOffer = typeof link === 'string' && link && Number.isFinite(expiresAt)
+      ? { link, expiresAt }
+      : null;
+    if (this.status !== 'connected' || !this.#ws) return;
+    try {
+      if (this.#pairingOffer) this.#ws.send(JSON.stringify({ type: 'pairing-offer', v: 1, ...this.#pairingOffer }));
+      else this.#ws.send(JSON.stringify({ type: 'pairing-clear', v: 1 }));
+    } catch { /* reconnect publishes the latest value */ }
   }
 
   /** Waits briefly until relay settles to connected/error/off, or `timeoutMs` elapses. */
@@ -447,6 +460,9 @@ export class RelayClient extends EventEmitter {
         this.#wait = this.#backoff.min;
         this.iceServers = normalizeIceServers(msg.iceServers);
         this.#setStatus('connected', null);
+        if (this.#pairingOffer) {
+          try { ws.send(JSON.stringify({ type: 'pairing-offer', v: 1, ...this.#pairingOffer })); } catch { fail('unreachable'); }
+        }
         const heartbeatMs = Number.isFinite(msg.heartbeatMs) && msg.heartbeatMs > 0 ? msg.heartbeatMs : DEFAULT_HEARTBEAT_MS;
         this.#heartbeatTimer = setInterval(() => {
           if (this.#ws !== ws || this.#stopped) return;

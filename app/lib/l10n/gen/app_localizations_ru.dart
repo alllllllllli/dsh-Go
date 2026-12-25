@@ -17217,6 +17217,137 @@ class L10nRu extends L10n {
       'Подключение через SSH-туннель. Проверка маршрута LAN / P2P и замер задержки для этого подключения недоступны.';
 
   @override
+  String get sakuraFrpOpenDocs => 'Документация API SakuraFrp';
+
+  @override
+  String get sakuraFrpTitle => 'Туннели SakuraFrp';
+
+  @override
+  String get sakuraFrpSettingsSubtitle => 'Подключите SakuraFrp, чтобы просматривать аккаунт и управлять туннелями';
+
+  @override
+  String get sakuraFrpTokenLabel => 'Токен API';
+
+  @override
+  String get sakuraFrpTokenHint => 'Вставьте токен API SakuraFrp';
+
+  @override
+  String get sakuraFrpTokenHelp =>
+      'Подключение выполняется по токену API. DSH GO хранит его в защищённом локальном хранилище и не сохраняет пароль аккаунта.';
+
+  @override
+  String get sakuraFrpConnect => 'Проверить и подключить';
+
+  @override
+  String get sakuraFrpConnected => 'Подключено';
+
+  @override
+  String get sakuraFrpSignOut => 'Отключить';
+
+  @override
+  String get sakuraFrpAccountInfo => 'Аккаунт';
+
+  @override
+  String get sakuraFrpGroup => 'Группа пользователя';
+
+  @override
+  String get sakuraFrpSpeed => 'Ограничение скорости';
+
+  @override
+  String get sakuraFrpTunnelLimit => 'Лимит туннелей';
+
+  @override
+  String get sakuraFrpTunnelSection => 'Туннели';
+
+  @override
+  String get sakuraFrpCreateTunnel => 'Создать туннель';
+
+  @override
+  String get sakuraFrpNoTunnels => 'Туннелей пока нет';
+
+  @override
+  String get sakuraFrpNoEligibleNodes => 'Нет доступных узлов для создания туннеля этого типа';
+
+  @override
+  String get sakuraFrpName => 'Имя туннеля';
+
+  @override
+  String get sakuraFrpType => 'Тип';
+
+  @override
+  String get sakuraFrpNode => 'Узел';
+
+  @override
+  String get sakuraFrpLocalIp => 'Локальный IP';
+
+  @override
+  String get sakuraFrpLocalPort => 'Локальный порт';
+
+  @override
+  String get sakuraFrpRemote => 'Удалённый порт или домен';
+
+  @override
+  String get sakuraFrpNote => 'Примечание';
+
+  @override
+  String get sakuraFrpExtra => 'Дополнительные параметры';
+
+  @override
+  String get sakuraFrpEdit => 'Изменить';
+
+  @override
+  String get sakuraFrpMigrate => 'Перенести на узел';
+
+  @override
+  String get sakuraFrpDelete => 'Удалить';
+
+  @override
+  String get sakuraFrpDeleteConfirm => 'Удалить этот туннель? Это действие нельзя отменить.';
+
+  @override
+  String get sakuraFrpCancel => 'Отмена';
+
+  @override
+  String get sakuraFrpSave => 'Сохранить';
+
+  @override
+  String get sakuraFrpCreate => 'Создать';
+
+  @override
+  String get sakuraFrpPublicGame => 'Для публичного игрового сервера';
+
+  @override
+  String get sakuraFrpPublicGameHint =>
+      'Для публичных игровых серверов разрешены только специальные узлы. Список отфильтрован по флагу SakuraFrp или названию узла «多线».';
+
+  @override
+  String get sakuraFrpOnline => 'В сети';
+
+  @override
+  String get sakuraFrpOffline => 'Не в сети';
+
+  @override
+  String get sakuraFrpBlocked => 'Заблокирован';
+
+  @override
+  String get sakuraFrpRetry => 'Повторить';
+
+  @override
+  String get sakuraFrpError => 'Не удалось выполнить действие';
+
+  @override
+  String get sakuraFrpCreated => 'Туннель создан';
+
+  @override
+  String get sakuraFrpUpdated => 'Туннель обновлён';
+
+  @override
+  String get sakuraFrpMigrated => 'Туннель перенесён';
+
+  @override
+  String get sakuraFrpDeleted => 'Туннель удалён';
+
+  @override
   String get hubSessionDetails => 'Детали чата';
 
   @override

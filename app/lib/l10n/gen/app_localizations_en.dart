@@ -16524,6 +16524,137 @@ class L10nEn extends L10n {
       'Uses an SSH tunnel. LAN / P2P route inspection and latency measurements are not available for this connection.';
 
   @override
+  String get sakuraFrpOpenDocs => 'SakuraFrp API documentation';
+
+  @override
+  String get sakuraFrpTitle => 'SakuraFrp Tunnels';
+
+  @override
+  String get sakuraFrpSettingsSubtitle => 'Connect to SakuraFrp to view your account and manage tunnels';
+
+  @override
+  String get sakuraFrpTokenLabel => 'API access token';
+
+  @override
+  String get sakuraFrpTokenHint => 'Paste your SakuraFrp API access token';
+
+  @override
+  String get sakuraFrpTokenHelp =>
+      'Connect with an API access token. DSH GO encrypts it in local secure storage and never saves your account password.';
+
+  @override
+  String get sakuraFrpConnect => 'Verify and connect';
+
+  @override
+  String get sakuraFrpConnected => 'Connected';
+
+  @override
+  String get sakuraFrpSignOut => 'Disconnect';
+
+  @override
+  String get sakuraFrpAccountInfo => 'Account';
+
+  @override
+  String get sakuraFrpGroup => 'User group';
+
+  @override
+  String get sakuraFrpSpeed => 'Speed limit';
+
+  @override
+  String get sakuraFrpTunnelLimit => 'Tunnel limit';
+
+  @override
+  String get sakuraFrpTunnelSection => 'Tunnels';
+
+  @override
+  String get sakuraFrpCreateTunnel => 'Create tunnel';
+
+  @override
+  String get sakuraFrpNoTunnels => 'No tunnels yet';
+
+  @override
+  String get sakuraFrpNoEligibleNodes => 'No available nodes can create this tunnel type right now';
+
+  @override
+  String get sakuraFrpName => 'Tunnel name';
+
+  @override
+  String get sakuraFrpType => 'Type';
+
+  @override
+  String get sakuraFrpNode => 'Node';
+
+  @override
+  String get sakuraFrpLocalIp => 'Local IP';
+
+  @override
+  String get sakuraFrpLocalPort => 'Local port';
+
+  @override
+  String get sakuraFrpRemote => 'Remote port or bound domain';
+
+  @override
+  String get sakuraFrpNote => 'Note';
+
+  @override
+  String get sakuraFrpExtra => 'Extra parameters';
+
+  @override
+  String get sakuraFrpEdit => 'Edit';
+
+  @override
+  String get sakuraFrpMigrate => 'Migrate node';
+
+  @override
+  String get sakuraFrpDelete => 'Delete';
+
+  @override
+  String get sakuraFrpDeleteConfirm => 'Delete this tunnel? This action cannot be undone.';
+
+  @override
+  String get sakuraFrpCancel => 'Cancel';
+
+  @override
+  String get sakuraFrpSave => 'Save';
+
+  @override
+  String get sakuraFrpCreate => 'Create';
+
+  @override
+  String get sakuraFrpPublicGame => 'Used for a public game server';
+
+  @override
+  String get sakuraFrpPublicGameHint =>
+      'Public game servers must use designated nodes. The list is filtered by SakuraFrp\'s dedicated-node flag or the “多线” node name.';
+
+  @override
+  String get sakuraFrpOnline => 'Online';
+
+  @override
+  String get sakuraFrpOffline => 'Offline';
+
+  @override
+  String get sakuraFrpBlocked => 'Blocked';
+
+  @override
+  String get sakuraFrpRetry => 'Retry';
+
+  @override
+  String get sakuraFrpError => 'Operation failed';
+
+  @override
+  String get sakuraFrpCreated => 'Tunnel created';
+
+  @override
+  String get sakuraFrpUpdated => 'Tunnel updated';
+
+  @override
+  String get sakuraFrpMigrated => 'Tunnel migrated';
+
+  @override
+  String get sakuraFrpDeleted => 'Tunnel deleted';
+
+  @override
   String get hubSessionDetails => 'Chat details';
 
   @override

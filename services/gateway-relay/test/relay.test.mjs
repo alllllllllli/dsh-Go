@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ import {
   toBase64Url,
   x25519SharedSecret,
 } from '../src/crypto.js';
-import { RelayHub } from '../src/hub.js';
+import { MAX_PAIRING_OFFER_MS, RelayHub } from '../src/hub.js';
 import { createRelayServer } from '../src/server.js';
 
 /** Thin wrapper around Node 22 built-in WebSocket with ordered message & close queues. */
@@ -115,15 +115,255 @@ async function startRelay(t, opts = {}) {
   return { relay, ...info };
 }
 
-test('healthz returns protocol JSON with no-store and 404 on unknown routes', async (t) => {
-  const { httpUrl } = await startRelay(t);
+test('healthz Link header includes BASE_PATH for GET and HEAD', async (t) => {
+  const { httpUrl } = await startRelay(t, { basePath: '/relay' });
   const res = await fetch(`${httpUrl}/healthz`);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('link'), '</relay/v1/join>; rel="dsh-go-join"');
   assert.deepEqual(await res.json(), { ok: true, protocol: PROTOCOL });
+
+  const head = await fetch(`${httpUrl}/healthz`, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('link'), '</relay/v1/join>; rel="dsh-go-join"');
+  assert.equal(await head.text(), '');
 
   const notFound = await fetch(`${httpUrl}/nope`);
   assert.equal(notFound.status, 404);
+});
+
+test('join endpoint discovers relay capabilities without exposing a token', async (t) => {
+  const token = 'join-secret-never-echoed';
+  const { httpUrl } = await startRelay(t, { relayToken: token, basePath: '/relay' });
+
+  const publicRes = await fetch(`${httpUrl}/v1/join`);
+  assert.equal(publicRes.status, 200);
+  assert.equal(publicRes.headers.get('link'), '</relay/v1/join>; rel="dsh-go-join"');
+  const publicJoin = await publicRes.json();
+  assert.equal(publicJoin.v, 1);
+  assert.equal(publicJoin.joinProtocol, 'dsh-go-join/1');
+  assert.equal(publicJoin.protocol, PROTOCOL);
+  assert.equal(publicJoin.relay.basePath, '/relay');
+  assert.equal(publicJoin.relay.endpoints.dial, '/relay/v1/dial?id={keyHash}');
+  assert.equal(publicJoin.auth.required, true);
+  assert.equal(publicJoin.auth.verified, false);
+  assert.equal(publicJoin.pairing.available, false);
+  assert.equal(JSON.stringify(publicJoin).includes('pairLink'), false);
+  assert.equal(JSON.stringify(publicJoin).includes(token), false);
+
+  const verifiedRes = await fetch(`${httpUrl}/join`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(verifiedRes.status, 200);
+  assert.equal((await verifiedRes.json()).auth.verified, true);
+
+  const deniedRes = await fetch(`${httpUrl}/v1/join`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1 }),
+  });
+  assert.equal(deniedRes.status, 401);
+  assert.deepEqual(await deniedRes.json(), {
+    error: 'relay-auth-required',
+    protocol: PROTOCOL,
+    joinProtocol: 'dsh-go-join/1',
+    auth: { scheme: 'Bearer', required: true, verified: false },
+  });
+});
+
+test('PUBLIC_URL must match BASE_PATH and default direct URLs remain available', async (t) => {
+  assert.throws(
+    () => createRelayServer({ basePath: '/relay', publicUrl: 'https://relay.example.com/other' }),
+    /PUBLIC_URL.*path matches BASE_PATH/,
+  );
+
+  const { httpUrl } = await startRelay(t, {
+    basePath: '/relay',
+    publicUrl: 'https://relay.example.com/relay/',
+  });
+  const configured = await fetch(`${httpUrl}/v1/join`);
+  assert.equal((await configured.json()).relay.baseUrl, 'https://relay.example.com/relay');
+
+  const direct = await startRelay(t);
+  const defaultJoin = await fetch(`${direct.httpUrl}/v1/join`);
+  assert.equal((await defaultJoin.json()).relay.baseUrl, direct.httpUrl);
+
+  const proxiedJoin = await fetch(`${direct.httpUrl}/v1/join`, {
+    headers: { 'x-forwarded-host': 'public.example.com', 'x-forwarded-proto': 'https' },
+  });
+  assert.equal((await proxiedJoin.json()).relay.baseUrl, null);
+});
+
+test('join endpoint never exposes pairing offers on public discovery or tokenless relays', async (t) => {
+  const token = 'offer-never-on-get';
+  const protectedRelay = await startRelay(t, { relayToken: token });
+  const host = await registerHost(protectedRelay.wsUrl, generateX25519KeyPair(), { auth: token });
+  const pairSecret = toBase64Url(randomBytes(16));
+  const pairLink = `dshgo://pair?v=1&k=${host.pubB64}&s=${pairSecret}&r=${encodeURIComponent(protectedRelay.httpUrl)}`;
+  host.conn.sendJson({ type: 'pairing-offer', v: 1, link: pairLink, expiresAt: Date.now() + 30_000 });
+
+  const publicGet = await fetch(`${protectedRelay.httpUrl}/v1/join`);
+  const publicBody = await publicGet.json();
+  assert.equal(publicBody.pairing.available, false);
+  assert.equal(JSON.stringify(publicBody).includes(pairSecret), false);
+
+  const anonymousRelay = await startRelay(t);
+  const anonymousPost = await fetch(`${anonymousRelay.httpUrl}/v1/join`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1 }),
+  });
+  assert.equal(anonymousPost.status, 403);
+  assert.deepEqual(await anonymousPost.json(), { error: 'join-auth-not-configured' });
+
+  const authenticatedPost = await fetch(`${protectedRelay.httpUrl}/v1/join`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1 }),
+  });
+  assert.equal(authenticatedPost.status, 200);
+  const authenticatedBody = await authenticatedPost.json();
+  assert.equal(authenticatedBody.pairing.pairLink, pairLink);
+  assert.equal(authenticatedBody.pairing.available, true);
+  assert.ok(authenticatedBody.pairing.expiresAt > Date.now());
+});
+
+test('join endpoint validates existing pair link keyHash and relay without returning its secret', async (t) => {
+  const token = 'join-pair-token';
+  const { httpUrl, wsUrl, relay } = await startRelay(t, { relayToken: token });
+  const host = await registerHost(wsUrl, generateX25519KeyPair(), { auth: token });
+  const pairSecret = toBase64Url(randomBytes(16));
+  const pairLink = `dshgo://pair?v=1&k=${host.pubB64}&s=${pairSecret}&r=${encodeURIComponent(httpUrl)}`;
+
+  const res = await fetch(`${httpUrl}/v1/join?keyHash=${host.id}`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ v: 1, pairLink, keyHash: host.id }),
+  });
+  assert.equal(res.status, 200);
+  const join = await res.json();
+  assert.deepEqual(join.target, { keyHash: host.id, online: true });
+  assert.deepEqual(join.pairing.verification, {
+    valid: true,
+    keyHash: host.id,
+    relayMatches: true,
+  });
+  assert.equal(JSON.stringify(join).includes(pairSecret), false);
+  assert.equal(JSON.stringify(join).includes(token), false);
+  await relay.close();
+});
+
+test('join endpoint rejects pair links whose keyHash or relay does not match', async (t) => {
+  const token = 'join-validation-token';
+  const { httpUrl } = await startRelay(t, { relayToken: token });
+  const keyPair = generateX25519KeyPair();
+  const id = keyHash(keyPair.publicKey);
+  const otherId = keyHash(generateX25519KeyPair().publicKey);
+  const base = `dshgo://pair?v=1&k=${toBase64Url(keyPair.publicKey)}&s=${toBase64Url(randomBytes(16))}`;
+  const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+
+  const mismatchKey = await fetch(`${httpUrl}/v1/join`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ pairLink: base, keyHash: otherId }),
+  });
+  assert.equal(mismatchKey.status, 400);
+  assert.deepEqual(await mismatchKey.json(), { error: 'pair-link-keyHash-mismatch' });
+
+  const mismatchRelay = await fetch(`${httpUrl}/v1/join`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ pairLink: `${base}&r=${encodeURIComponent('https://other.example/relay')}` }),
+  });
+  assert.equal(mismatchRelay.status, 409);
+  assert.deepEqual(await mismatchRelay.json(), { error: 'pair-link-relay-mismatch' });
+});
+
+test('pairing offers are bound to the registering host and reject expired or overlong TTLs', async (t) => {
+  let now = Date.now();
+  const token = 'pairing-offer-policy-token';
+  const { wsUrl } = await startRelay(t, { relayToken: token, now: () => now });
+
+  const first = await registerHost(wsUrl, generateX25519KeyPair(), { auth: token });
+  const other = generateX25519KeyPair();
+  const wrongHostLink = `dshgo://pair?v=1&k=${toBase64Url(other.publicKey)}&s=${toBase64Url(randomBytes(16))}`;
+  first.conn.sendJson({
+    type: 'pairing-offer',
+    v: 1,
+    link: wrongHostLink,
+    expiresAt: now + 30_000,
+  });
+  const wrongHostError = await first.conn.nextJson();
+  assert.deepEqual(wrongHostError, {
+    type: 'error',
+    code: 'bad-request',
+    message: 'pairing offer is invalid, expired, or not bound to this host',
+  });
+  assert.equal((await first.conn.waitClose()).code, 4000);
+
+  const expired = await registerHost(wsUrl, generateX25519KeyPair(), { auth: token });
+  const expiredLink = `dshgo://pair?v=1&k=${expired.pubB64}&s=${toBase64Url(randomBytes(16))}`;
+  expired.conn.sendJson({
+    type: 'pairing-offer',
+    v: 1,
+    link: expiredLink,
+    expiresAt: now - 1,
+  });
+  const expiredError = await expired.conn.nextJson();
+  assert.deepEqual(expiredError, {
+    type: 'error',
+    code: 'bad-request',
+    message: 'pairing offer is invalid, expired, or not bound to this host',
+  });
+  assert.equal((await expired.conn.waitClose()).code, 4000);
+
+  const overlong = await registerHost(wsUrl, generateX25519KeyPair(), { auth: token });
+  const overlongLink = `dshgo://pair?v=1&k=${overlong.pubB64}&s=${toBase64Url(randomBytes(16))}`;
+  overlong.conn.sendJson({
+    type: 'pairing-offer',
+    v: 1,
+    link: overlongLink,
+    expiresAt: now + MAX_PAIRING_OFFER_MS + 1,
+  });
+  const overlongError = await overlong.conn.nextJson();
+  assert.deepEqual(overlongError, {
+    type: 'error',
+    code: 'bad-request',
+    message: 'pairing offer is invalid, expired, or not bound to this host',
+  });
+  assert.equal((await overlong.conn.waitClose()).code, 4000);
+});
+
+test('authenticated join stops returning a pairing offer after its expiry', async (t) => {
+  let now = Date.now();
+  const token = 'pairing-expiry-token';
+  const { httpUrl, wsUrl } = await startRelay(t, { relayToken: token, now: () => now });
+  const host = await registerHost(wsUrl, generateX25519KeyPair(), { auth: token });
+  const pairLink = `dshgo://pair?v=1&k=${host.pubB64}&s=${toBase64Url(randomBytes(16))}`;
+  const expiresAt = now + 1_000;
+  host.conn.sendJson({ type: 'pairing-offer', v: 1, link: pairLink, expiresAt });
+
+  const request = () => fetch(`${httpUrl}/v1/join`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1, pairLink }),
+  });
+
+  const beforeExpiry = await request();
+  assert.equal(beforeExpiry.status, 200);
+  const beforeBody = await beforeExpiry.json();
+  assert.equal(beforeBody.pairing.available, true);
+  assert.equal(beforeBody.pairing.expiresAt, expiresAt);
+
+  now = expiresAt;
+  const afterExpiry = await request();
+  assert.equal(afterExpiry.status, 200);
+  const afterBody = await afterExpiry.json();
+  assert.equal(afterBody.pairing.available, false);
+  assert.equal('pairLink' in afterBody.pairing, false);
 });
 
 test('X25519 host registration succeeds and rejects wrong private key, bad id, or low-order key', async (t) => {
@@ -561,4 +801,65 @@ test('CLI binary starts with env config, serves healthz, and never logs RELAY_TO
   const res = await fetch(`http://127.0.0.1:${match[1]}/cli-smoke/healthz`);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true, protocol: PROTOCOL });
+});
+
+test('SakuraFrp preset requires a token and rejects a non-loopback override', () => {
+  const binPath = fileURLToPath(new URL('../bin/dsh-go-relay.js', import.meta.url));
+  for (const { args, relayToken } of [
+    { args: [], relayToken: '  ' },
+    { args: ['--host', '0.0.0.0'], relayToken: 'test-token' },
+  ]) {
+    const result = spawnSync(process.execPath, [binPath, '--sakura-frp', ...args], {
+      env: { ...process.env, RELAY_TOKEN: relayToken },
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.equal(result.status, 2, result.error?.message ?? result.stderr);
+    assert.match(result.stderr, /requires RELAY_TOKEN and listens only on 127\.0\.0\.1/);
+  }
+});
+
+test('SakuraFrp preset serves the relay subpath and authenticates WebSocket dialing', async (t) => {
+  const binPath = fileURLToPath(new URL('../bin/dsh-go-relay.js', import.meta.url));
+  const token = 'test-sakura-relay-token';
+  const child = spawn(process.execPath, [binPath, '--sakura-frp', '--port', '0'], {
+    env: { ...process.env, HOST: '0.0.0.0', BASE_PATH: '', RELAY_TOKEN: token },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => {
+    if (child.exitCode === null) child.kill();
+  });
+  const url = await new Promise((resolve, reject) => {
+    let output = '';
+    const timer = setTimeout(() => reject(new Error('SakuraFrp preset did not start')), 5000);
+    child.once('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`SakuraFrp preset exited with code ${code}`));
+    });
+    child.stdout.on('data', (chunk) => {
+      output += chunk;
+      if (!output.includes('SakuraFrp target:')) return;
+      clearTimeout(timer);
+      const match = output.match(/http:\/\/127\.0\.0\.1:\d+\/relay(?=\s)/);
+      if (!match || output.includes(token)) {
+        reject(new Error('Unexpected SakuraFrp startup output'));
+        return;
+      }
+      resolve(match[0]);
+    });
+  });
+  assert.deepEqual(await (await fetch(`${url}/healthz`)).json(), { ok: true, protocol: PROTOCOL });
+
+  const target = keyHash(generateX25519KeyPair().publicKey);
+  const wsUrl = url.replace('http://', 'ws://');
+  for (const [auth, code] of [[undefined, 'unauthorized'], [token, 'host-offline']]) {
+    const dialer = await openWs(`${wsUrl}/v1/dial?id=${target}`);
+    dialer.sendJson({ type: 'dial', v: 1, target, auth });
+    assert.equal((await dialer.nextJson()).code, code);
+    await dialer.waitClose();
+  }
 });

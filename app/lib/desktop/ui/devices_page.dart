@@ -29,6 +29,7 @@ import '../../ui/common/status_dot.dart';
 import '../../ui/hive/hive_bits.dart' show hiveAgo;
 import '../../ui/remote/host_status.dart' show hostKindIcon;
 import '../../ui/remote/ssh_host_form.dart';
+import '../../ui/sakura_frp/sakura_frp_page.dart';
 import '../../ui/shell/page_frame.dart';
 import '../../ui/theme/app_icons.dart';
 import '../../ui/theme/theme.dart';
@@ -39,6 +40,7 @@ import 'pair_card.dart';
 import 'relay_card.dart';
 import 'remote_account_card.dart';
 import 'ssh_hosts_card.dart';
+import 'join_computer_dialog.dart';
 
 class DevicesPage extends ConsumerWidget {
   const DevicesPage({super.key});
@@ -656,6 +658,8 @@ class _DeviceListState extends ConsumerState<_DeviceList> {
           if (widget.relay != null) const SizedBox(height: 14),
           RemoteAccountCard(account: remoteAccount),
         ],
+        const SizedBox(height: 14),
+        const SakuraFrpEntryCard(),
       ],
     );
   }
@@ -674,25 +678,14 @@ class _DeviceListState extends ConsumerState<_DeviceList> {
 
   static Future<void> _join(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n, messenger = ScaffoldMessenger.maybeOf(context);
-    final link = await showTextPrompt(
-      context,
-      title: l10n.desktopJoin,
-      hint: l10n.desktopJoinHint,
-      confirm: l10n.desktopJoinAction,
-      mono: true,
-      validate: (text) => text.isEmpty
-          ? l10n.desktopJoinHint
-          : GatewayPairLink.tryParse(text) == null
-          ? l10n.computerPairErrNotLink
-          : null,
-    );
-    if (link == null || link.trim().isEmpty) return;
-    final trimmed = link.trim();
-    final parsed = GatewayPairLink.tryParse(trimmed);
+    final request = await showJoinComputerDialog(context);
+    if (request == null) return;
+    final parsed = request.link;
+    final link = parsed.toUri().toString();
     try {
-      await ref.read(thisComputerProvider.notifier).join(trimmed);
+      await ref.read(thisComputerProvider.notifier).join(link, relayToken: request.relayToken);
     } catch (error) {
-      if (parsed?.relay != null && _isRelayAuthError(error) && context.mounted) {
+      if (parsed.relay != null && _isRelayAuthError(error) && context.mounted) {
         final token = await showTextPrompt(
           context,
           title: l10n.computerPairRelayTokenTitle,
@@ -704,7 +697,7 @@ class _DeviceListState extends ConsumerState<_DeviceList> {
         );
         if (token == null || token.trim().isEmpty) return;
         try {
-          await ref.read(thisComputerProvider.notifier).join(trimmed, relayToken: token.trim());
+          await ref.read(thisComputerProvider.notifier).join(link, relayToken: token.trim());
           return;
         } catch (retryError) {
           messenger?.showSnackBar(
